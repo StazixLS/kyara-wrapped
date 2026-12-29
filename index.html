@@ -31,7 +31,10 @@ header{padding:calc(12px + env(safe-area-inset-top)) 16px 0;width:100%;max-width
 #bar{display:flex;gap:4px}
 #bar i{flex:1;height:3px;border-radius:9px;background:#ffffff26}
 #bar i.on{background:var(--fg)}
-#side{margin-top:12px;display:flex;justify-content:space-between;font:500 12px var(--mono);color:var(--fg2)}
+#side{margin-top:12px;display:flex;justify-content:space-between;align-items:center;font:500 12px var(--mono);color:var(--fg2)}
+#side span{flex:1}
+#pos{text-align:right}
+#mute{border:0;background:none;min-height:44px;margin:-14px 0;padding:0 10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
 #stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:14px 20px;min-height:0;perspective:1200px;cursor:pointer}
 .say{max-width:30ch;text-align:center;font-size:18px;line-height:1.45;color:var(--fg);text-wrap:balance;min-height:3.9em;animation:up .5s .75s both}
@@ -121,7 +124,7 @@ footer small{flex-basis:100%;text-align:center;font-size:12px;color:var(--fg2)}
   <canvas id="dots" aria-hidden="true"></canvas>
   <header>
     <div id="bar" aria-hidden="true"></div>
-    <div id="side"><span id="who"></span><span id="pos"></span></div>
+    <div id="side"><span id="who"></span><button id="mute" type="button">Couper le son</button><span id="pos"></span></div>
   </header>
   <main id="stage" aria-live="polite"></main>
   <footer>
@@ -251,6 +254,70 @@ const slides = [
 let i = 0, raf = 0, run = 0, busy = false; // run : une page quittée ou relancée arrête ses tâches en cours
 $('#bar').innerHTML = slides.map(() => '<i></i>').join('');
 
+// Sons synthétisés, aucun fichier à charger. Le navigateur les autorise au premier clic.
+let ac, master, bus, muted = false;
+const PENTA = [293.66, 311.13, 392, 440, 466.16, 587.33, 880]; // gamme japonaise « in »
+const CHIME = { C: [2], R: [2, 3], E: [0, 2, 3], L: [0, 2, 3, 5], M: [0, 3, 5, 6] };
+function unlock() {
+  if (!ac) {
+    ac = new AudioContext();
+    master = ac.createGain();
+    master.gain.value = muted ? 0 : .8;
+    master.connect(ac.createDynamicsCompressor()).connect(ac.destination);
+    newBus();
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+}
+function newBus() { // une page quittée se tait
+  if (bus) { const old = bus; old.gain.setTargetAtTime(0, ac.currentTime, .06); setTimeout(() => old.disconnect(), 500); }
+  bus = ac.createGain(); bus.connect(master);
+}
+function voice(src, t, dur, vol, attack) {
+  const g = ac.createGain();
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  src.connect(g).connect(bus);
+}
+function tone(at, f0, f1, dur, vol, type = 'sine', attack = .006) {
+  const t = ac.currentTime + at, o = ac.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  voice(o, t, dur, vol, attack);
+  o.start(t); o.stop(t + dur);
+}
+function noise(at, f0, f1, dur, vol, attack = .01) {
+  const t = ac.currentTime + at, n = ac.createBufferSource(), f = ac.createBiquadFilter();
+  n.buffer = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate);
+  const d = n.buffer.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+  f.type = 'bandpass'; f.Q.value = .8;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  n.connect(f); voice(f, t, dur, vol, attack);
+  n.start(t);
+}
+const boom = (at, v) => { tone(at, 170, 42, 1, v); tone(at, 340, 90, .18, v * .35, 'triangle'); noise(at, 1100, 140, .22, v * .5); };
+const chime = (at, r) => CHIME[r].forEach((n, k) => { tone(at + k * .08, PENTA[n], PENTA[n], 1.3, .13, 'triangle'); tone(at + k * .08, PENTA[n] * 2, PENTA[n] * 2, .8, .05); });
+const tear = () => { noise(0, 500, 900, .3, .12, .1); noise(.28, 1400, 6500, .42, .6, .05); boom(.62, .5); };
+function sound(s) {
+  if (!ac) return;
+  newBus();
+  if (s.dots) {
+    if (still) { boom(0, .9); chime(.05, 'M'); return; }
+    tone(.1, 440, 440, .7, .16); // le point seul
+    noise(.9, 250, 5000, 3.1, .22, 2.9); tone(.9, 73, 294, 3.1, .3, 'sine', 2.9);
+    for (let k = 0; k < 44; k++) { const f = PENTA[Math.random() * 7 | 0] * 4; tone(.9 + 3 * Math.sqrt(k / 44), f, f, .16, .035); }
+    boom(3.9, 1); chime(3.95, 'M');
+  } else if (s.pack) tone(0, 196, 294, .5, .1, 'triangle', .1);
+  else if (s.share) chime(.1, 'L');
+  else if (!CHIME[s.r] || s.k === 'キ') chime(0, 'C');
+  else {
+    const at = still ? 0 : .5; // calé sur la fin du retournement et sur l'onomatopée
+    if (!still) noise(0, 300, 1800, .45, .16, .2);
+    if (s.don) boom(at + .22, { R: .35, E: .5, L: .7, M: 1 }[s.r]);
+    chime(at + (s.don ? .26 : .1), s.r);
+  }
+}
+
 function show(n) {
   cancelAnimationFrame(raf);
   i = n; run++; busy = false;
@@ -270,17 +337,26 @@ function show(n) {
   const c = $('#dots'); c.width = c.height = 0;
   if (s.dots) dots();
   if (s.share) share();
+  sound(s);
 }
 function next() {
   if (busy) return;
   if (slides[i].pack && !still) {
     busy = true;
     $('#stage').classList.add('open');
+    if (ac) tear();
     setTimeout(() => show(i + 1), 950);
   } else show((i + 1) % slides.length);
 }
 const prev = () => { if (!busy && i) show(i - 1); };
 
+addEventListener('click', unlock, true);
+addEventListener('keydown', unlock, true);
+$('#mute').onclick = e => {
+  muted = !muted;
+  master.gain.setTargetAtTime(muted ? 0 : .8, ac.currentTime, .02);
+  e.target.textContent = muted ? 'Remettre le son' : 'Couper le son';
+};
 $('#next').onclick = next;
 $('#prev').onclick = prev;
 $('#stage').onclick = e => {
