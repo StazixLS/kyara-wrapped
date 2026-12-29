@@ -32,9 +32,10 @@ header{padding:calc(12px + env(safe-area-inset-top)) 16px 0;width:100%;max-width
 #bar i{flex:1;height:3px;border-radius:9px;background:#ffffff26}
 #bar i.on{background:var(--fg)}
 #side{margin-top:12px;display:flex;justify-content:space-between;align-items:center;font:500 12px var(--mono);color:var(--fg2)}
-#side span{flex:1}
+#side span{flex:1;white-space:nowrap}
+#lang{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;height:32px;margin:-8px 0;padding:0 4px}
 #pos{text-align:right}
-#mute{border:0;background:none;min-height:44px;margin:-14px 0;padding:0 10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#mute{border:0;background:none;min-height:44px;margin:-14px 0;padding:0 8px;white-space:nowrap;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
 #stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:14px 20px;min-height:0;perspective:1200px;cursor:pointer}
 .say{max-width:30ch;text-align:center;font-size:18px;line-height:1.45;color:var(--fg);text-wrap:balance;min-height:3.9em;animation:up .5s .75s both}
@@ -78,6 +79,12 @@ footer small{flex-basis:100%;text-align:center;font-size:12px;color:var(--fg2)}
 .hours i{flex:1;border-radius:3px 3px 0 0;background:#4d9bff55;transform-origin:bottom;animation:growY .6s 1s both}
 .hours i.max{background:var(--rar)}
 .stars{font-size:calc(var(--cw)*.125);line-height:1;background:linear-gradient(90deg,var(--L) 94%,#ffffff2e 94%);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+
+.kanji{font:700 calc(var(--cw)*.5)/1 var(--body);color:var(--L);text-align:center}
+#stage.pick{--cw:min(72vw,calc((100dvh - 350px)*.667),380px);gap:14px}
+.chips{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;width:100%;max-width:400px}
+.chips button{min-height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);font:700 20px var(--body);color:var(--fg2);cursor:pointer}
+.chips [aria-pressed=true]{background:var(--L);border-color:var(--L);color:var(--bg)}
 
 /* booster */
 .pack{width:calc(var(--cw)*.86);aspect-ratio:2/3.15;position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none;animation:float 3.5s ease-in-out infinite;filter:drop-shadow(0 26px 50px #000a)}
@@ -124,11 +131,11 @@ footer small{flex-basis:100%;text-align:center;font-size:12px;color:var(--fg2)}
   <canvas id="dots" aria-hidden="true"></canvas>
   <header>
     <div id="bar" aria-hidden="true"></div>
-    <div id="side"><span id="who"></span><button id="mute" type="button">Couper le son</button><span id="pos"></span></div>
+    <div id="side"><span id="who"></span><button id="mute" type="button"></button><select id="lang"><option value="fr">FR</option><option value="en">EN</option><option value="es">ES</option></select><span id="pos"></span></div>
   </header>
   <main id="stage" aria-live="polite"></main>
   <footer>
-    <button id="prev" type="button" aria-label="Revenir en arrière">←</button>
+    <button id="prev" type="button">←</button>
     <button id="next" type="button"></button>
     <small id="src"></small>
   </footer>
@@ -139,7 +146,7 @@ footer small{flex-basis:100%;text-align:center;font-size:12px;color:var(--fg2)}
 const kyara = {
   joueurs: 10838 + 17907 + 30991 + 194413, // somme des 4 paliers du classement
   jours: 89, // depuis la sortie du 2 octobre, inclus
-  note: '4,7', avis: 41709,
+  note: 4.7, avis: 41709,
   nouveau: 72, ameliore: 112, corrige: 93,
   // mises à jour numérotées par jour, index 0 = 1er octobre
   maj: { 14: 2, 17: 4, 18: 3, 25: 1, 26: 1, 27: 1, 29: 1, 37: 1, 40: 1, 46: 1, 47: 1, 49: 1 },
@@ -147,11 +154,11 @@ const kyara = {
 
 // Données de démonstration : c'est le seul objet à remplir pour un vrai joueur.
 const player = {
-  pseudo: 'TonPseudo',
+  pseudo: 'Nakama',
   boosters: 1284,
   heures: [38, 61, 97, 44, 12, 4, 3, 8, 14, 11, 13, 19, 42, 35, 22, 20, 26, 41, 55, 58, 66, 74, 81, 70],
   serie: { nom: 'Chainsaw Man', pct: 71, carte: 137081 },
-  profil: { nom: 'Le Dragon', kanji: '竜', verrou: 312, vendues: 0 },
+  profil: { id: 'dragon', n: 312 },
   mythique: { nom: 'Rem', carte: 88575, rang: 41, pity: 247 },
 };
 
@@ -159,8 +166,106 @@ console.assert(kyara.joueurs === 254149, 'total joueurs');
 console.assert(Object.values(kyara.maj).reduce((a, b) => a + b) === 18, '18 mises à jour');
 console.assert(player.heures.length === 24, '24 heures');
 
+// Profils : kanji et valeur de démonstration. Les noms et phrases sont dans T.
+const PROFILS = { dragon: ['竜', 312], marchand: ['商', 486], archiviste: ['蔵', 57], hibou: ['梟', 68], phenix: ['鳳', 3], diplomate: ['和', 231], alchimiste: ['錬', 2940], champion: ['闘', 7] };
+
+const T = {
+  fr: {
+    loc: 'fr-FR', titre: 'Kyara Wrapped 2026 (concept non officiel)', langue: 'Langue', son: ['Son : oui', 'Son : non'], retour: 'Revenir en arrière',
+    dev: 'Côté créateur', joueur: 'Joueur (démo)', vrai: 'Pour de vrai ?', ouvrir: 'Ouvrir', suite: 'Carte suivante', continuer: 'Continuer', revoir: 'Revoir', garder: 'Garder l’image',
+    pub: 'Concept non officiel par Sev Forner. Chiffres publics du 29/12/2026.', demo: 'Concept non officiel par Sev Forner. Joueur et statistiques inventés.', images: 'Concept non officiel par Sev Forner. Images de cartes chargées depuis Kyara.',
+    pack1: ['Ton année 2026', 'Tu en offres à tout le monde. <b>Celui-là est pour toi.</b>'],
+    seul: ['Le créateur', 'personne derrière Kyara', 'Sur ton temps libre. Ce point, <b>c’est toi</b>. Garde-le en tête.'],
+    chantier: ['Le chantier', 'changements publiés', 'nouveautés', 'améliorations', 'bugs corrigés', 'Tout est dans ta page Nouveautés. J’ai <b>compté ligne par ligne</b>.'],
+    jour: ['18 octobre', 'mises à jour le même jour', '1.6, 1.6.1, 1.6.2, 1.6.3. Et <b>trois de plus le lendemain</b>.', '18 mises à jour numérotées entre le 15 octobre et le 19 novembre'],
+    avis: ['Les joueurs ont parlé', n => `sur ${n} avis`, n => `Environ <b>un avis pour ${n} joueurs classés</b>. Ils prennent le temps de t’écrire.`],
+    points: n => `joueurs classés en ${n} jours.<br><b>Un point, un joueur.</b> Ils y sont tous.`,
+    pack2: ['Leur année 2026', 'Maintenant, imagine que <b>chacun d’eux</b> reçoive le sien.'],
+    boosters: ['boosters ouverts', n => `Soit <b>${n} cartes</b> retournées une par une.`],
+    heure: ['Ton heure de pointe', h => `${String(h).padStart(2, '0')} h`, 'l’heure où tu ouvres le plus', '« Encore un et je dors. » <b>Tu n’as pas dormi.</b>', 'heure de pointe'],
+    serie: ['Ta série de l’année', 'Aucun autre album ne t’a pris <b>autant de boosters</b>.', 'série de l’année'],
+    profil: 'Ton profil de joueur', choix: 'Voir un autre profil',
+    tirage: ['Ton tirage de l’année', 'Mythique', n => `${n} boosters sans une seule Mythique. <b>La garantie était à 250.</b>`, 'tirage de l’année'],
+    partage: 'Carte récapitulative à partager',
+    fin: ['Il ne manque que tes vraies données.', 'Une page, zéro dépendance, et un seul objet à remplir par joueur. Le jour 100 de Kyara tombe le 9 janvier 2027.', 'Sev Forner, programmeur gameplay'],
+    p: {
+      dragon: ['Le Dragon', n => `${n} cartes verrouillées`, 'Tu dors sur ton trésor. <b>Le marché ne te connaît pas.</b>'],
+      marchand: ['Le Marchand', n => `${n} ventes au marché`, 'Tu connais la cote de chaque carte. <b>Aucune n’est à l’abri.</b>'],
+      archiviste: ['L’Archiviste', n => `${n} séries complètes`, 'Une case vide dans un album, <b>et tu ne dors plus.</b>'],
+      hibou: ['Le Hibou', n => `${n} % de boosters ouverts la nuit`, 'Le soleil se lève. <b>Toi, tu en ouvres un dernier.</b>'],
+      phenix: ['Le Phénix', n => `${n} Renaissances`, 'Tu avais presque tout. <b>Tu as recommencé quand même.</b>'],
+      diplomate: ['Le Diplomate', n => `${n} échanges conclus`, 'Avec toi, tout le monde repart content. <b>Surtout toi.</b>'],
+      alchimiste: ['L’Alchimiste', n => `${n} doublons recyclés`, 'Tu transformes les Communes en chakra. <b>Tes doublons ont peur.</b>'],
+      champion: ['Le Champion', n => `${n} boss de la semaine vaincus`, 'Ils tombent avant lundi. <b>Tu y es pour quelque chose.</b>'],
+    },
+  },
+  en: {
+    loc: 'en-US', titre: 'Kyara Wrapped 2026 (unofficial concept)', langue: 'Language', son: ['Sound: on', 'Sound: off'], retour: 'Go back',
+    dev: 'The creator', joueur: 'Player (demo)', vrai: 'For real?', ouvrir: 'Open', suite: 'Next card', continuer: 'Continue', revoir: 'Watch again', garder: 'Save image',
+    pub: 'Unofficial concept by Sev Forner. Public figures from Dec 29, 2026.', demo: 'Unofficial concept by Sev Forner. Made-up player and stats.', images: 'Unofficial concept by Sev Forner. Card images loaded from Kyara.',
+    pack1: ['Your 2026', 'You give these to everyone. <b>This one is for you.</b>'],
+    seul: ['The creator', 'person behind Kyara', 'In your spare time. This dot <b>is you</b>. Remember it.'],
+    chantier: ['The work', 'changes shipped', 'new features', 'improvements', 'bugs fixed', 'It’s all on your What’s new page. I <b>counted line by line</b>.'],
+    jour: ['October 18', 'updates in one day', '1.6, 1.6.1, 1.6.2, 1.6.3. Then <b>three more the next day</b>.', '18 numbered updates between October 15 and November 19'],
+    avis: ['The players spoke', n => `from ${n} reviews`, n => `About <b>one review for every ${n} ranked players</b>. They take the time to write to you.`],
+    points: n => `ranked players in ${n} days.<br><b>One dot, one player.</b> They’re all here.`,
+    pack2: ['Their 2026', 'Now imagine <b>every one of them</b> getting their own.'],
+    boosters: ['boosters opened', n => `That’s <b>${n} cards</b>, flipped one by one.`],
+    heure: ['Your peak hour', h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`, 'when you open the most', '“One more, then bed.” <b>You did not go to bed.</b>', 'peak hour'],
+    serie: ['Your series of the year', 'No other album took <b>this many boosters</b>.', 'series of the year'],
+    profil: 'Your player type', choix: 'See another type',
+    tirage: ['Your pull of the year', 'Mythic', n => `${n} boosters without a single Mythic. <b>The guarantee was at 250.</b>`, 'pull of the year'],
+    partage: 'Summary card to share',
+    fin: ['All it needs is your real data.', 'One page, no dependencies, and a single object to fill in per player. Kyara’s day 100 is January 9, 2027.', 'Sev Forner, gameplay programmer'],
+    p: {
+      dragon: ['The Dragon', n => `${n} locked cards`, 'You sleep on your treasure. <b>The market has never met you.</b>'],
+      marchand: ['The Merchant', n => `${n} market sales`, 'You know what every card is worth. <b>None of them is safe.</b>'],
+      archiviste: ['The Archivist', n => `${n} completed series`, 'One empty slot in an album <b>and you can’t sleep.</b>'],
+      hibou: ['The Night Owl', n => `${n}% of boosters opened at night`, 'The sun is rising. <b>You’re opening one last booster.</b>'],
+      phenix: ['The Phoenix', n => `${n} Rebirths`, 'You had almost everything. <b>You started over anyway.</b>'],
+      diplomate: ['The Diplomat', n => `${n} trades closed`, 'With you, everyone leaves happy. <b>Especially you.</b>'],
+      alchimiste: ['The Alchemist', n => `${n} duplicates recycled`, 'You turn Commons into chakra. <b>Your duplicates fear you.</b>'],
+      champion: ['The Champion', n => `${n} bosses of the week beaten`, 'They fall before Monday. <b>You had a hand in it.</b>'],
+    },
+  },
+  es: {
+    loc: 'es-ES', titre: 'Kyara Wrapped 2026 (concepto no oficial)', langue: 'Idioma', son: ['Sonido: sí', 'Sonido: no'], retour: 'Volver atrás',
+    dev: 'El creador', joueur: 'Jugador (demo)', vrai: '¿De verdad?', ouvrir: 'Abrir', suite: 'Siguiente carta', continuer: 'Continuar', revoir: 'Ver otra vez', garder: 'Guardar imagen',
+    pub: 'Concepto no oficial de Sev Forner. Cifras públicas del 29/12/2026.', demo: 'Concepto no oficial de Sev Forner. Jugador y estadísticas inventados.', images: 'Concepto no oficial de Sev Forner. Imágenes de cartas cargadas desde Kyara.',
+    pack1: ['Tu 2026', 'Se los regalas a todo el mundo. <b>Este es para ti.</b>'],
+    seul: ['El creador', 'persona detrás de Kyara', 'En tu tiempo libre. Este punto <b>eres tú</b>. Recuérdalo.'],
+    chantier: ['El trabajo', 'cambios publicados', 'novedades', 'mejoras', 'errores corregidos', 'Todo está en tu página Novedades. Lo <b>conté línea por línea</b>.'],
+    jour: ['18 de octubre', 'actualizaciones en un día', '1.6, 1.6.1, 1.6.2, 1.6.3. Y <b>tres más al día siguiente</b>.', '18 actualizaciones numeradas entre el 15 de octubre y el 19 de noviembre'],
+    avis: ['Hablan los jugadores', n => `de ${n} opiniones`, n => `Más o menos <b>una opinión por cada ${n} jugadores clasificados</b>. Se toman el tiempo de escribirte.`],
+    points: n => `jugadores clasificados en ${n} días.<br><b>Un punto, un jugador.</b> Están todos.`,
+    pack2: ['Su 2026', 'Ahora imagina que <b>cada uno de ellos</b> recibe el suyo.'],
+    boosters: ['boosters abiertos', n => `Son <b>${n} cartas</b>, giradas una por una.`],
+    heure: ['Tu hora punta', h => `${String(h).padStart(2, '0')}:00`, 'cuando más abres', '«Uno más y a dormir». <b>No te fuiste a dormir.</b>', 'hora punta'],
+    serie: ['Tu serie del año', 'Ningún otro álbum te ha costado <b>tantos boosters</b>.', 'serie del año'],
+    profil: 'Tu tipo de jugador', choix: 'Ver otro tipo',
+    tirage: ['Tu carta del año', 'Mítica', n => `${n} boosters sin una sola Mítica. <b>La garantía estaba en 250.</b>`, 'carta del año'],
+    partage: 'Tarjeta resumen para compartir',
+    fin: ['Solo faltan tus datos reales.', 'Una página, cero dependencias y un solo objeto que rellenar por jugador. El día 100 de Kyara es el 9 de enero de 2027.', 'Sev Forner, programador de gameplay'],
+    p: {
+      dragon: ['El Dragón', n => `${n} cartas bloqueadas`, 'Duermes sobre tu tesoro. <b>El mercado no te conoce.</b>'],
+      marchand: ['El Mercader', n => `${n} ventas en el mercado`, 'Sabes lo que vale cada carta. <b>Ninguna está a salvo.</b>'],
+      archiviste: ['El Archivista', n => `${n} series completas`, 'Un hueco vacío en un álbum <b>y ya no duermes.</b>'],
+      hibou: ['El Búho', n => `${n} % de boosters abiertos de noche`, 'Sale el sol. <b>Tú abres el último.</b>'],
+      phenix: ['El Fénix', n => `${n} Renacimientos`, 'Lo tenías casi todo. <b>Y volviste a empezar.</b>'],
+      diplomate: ['El Diplomático', n => `${n} intercambios cerrados`, 'Contigo todos salen contentos. <b>Sobre todo tú.</b>'],
+      alchimiste: ['El Alquimista', n => `${n} duplicados reciclados`, 'Conviertes Comunes en chakra. <b>Tus duplicados te temen.</b>'],
+      champion: ['El Campeón', n => `${n} jefes de la semana vencidos`, 'Caen antes del lunes. <b>Algo has tenido que ver.</b>'],
+    },
+  },
+};
+const voulue = new URLSearchParams(location.search).get('lang') || navigator.language.slice(0, 2); // ?lang=en force la langue
+let lang = Object.hasOwn(T, voulue) ? voulue : 'en', t = T[lang];
+
 const $ = s => document.querySelector(s);
-const fmt = n => n.toLocaleString('fr-FR');
+const fmt = n => n.toLocaleString(t.loc);
+const pct = n => lang === 'en' ? `${n}%` : `${n} %`;
+const fit = (nom, max) => Math.min(max, 1.1 / nom.length); // un nom long rétrécit au lieu de déborder
+const say = txt => `<p class="say">${txt}</p>`;
 // Les pseudos viendront des joueurs : toujours échapper.
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const img = id => `https://cdn.kyara.games/cards/lg/${Number(id)}.webp`;
@@ -179,77 +284,65 @@ const card = (r, n, titre, corps, art) => `
     <div class="back" aria-hidden="true">キ</div>
   </div></div>`;
 const big = (txt, s, unit) => `<div><div class="big" style="--s:${s}">${txt}</div><div class="unit">${unit}</div></div>`;
-const pack = (kanji, nom, p1, p2, say) => `
-  <button class="pack" type="button" style="--p1:${p1};--p2:${p2}" aria-label="Ouvrir le booster ${nom}">
+const pack = (kanji, [nom, phrase], p1, p2) => `
+  <button class="pack" type="button" style="--p1:${p1};--p2:${p2}" aria-label="${t.ouvrir} : ${nom}">
     <span class="strip"></span><span class="body"><em>KYARA</em><strong>${kanji}</strong><q>${nom}</q></span>
-  </button><p class="say">${say}</p>`;
+  </button>${say(phrase)}`;
 
-const PUB = 'Concept non officiel par Sev Forner. Chiffres publics du 29/12/2026.';
-const DEMO = 'Concept non officiel par Sev Forner. Joueur et statistiques inventés.';
-const dev = 'Côté créateur', joueur = 'Côté joueur (démo)';
+const pages = () => [
+  { who: t.dev, r: 'M', k: '年', src: t.pub, next: t.ouvrir, pack: 1, html: () => pack('創', t.pack1, '#ff6a4d', '#7d1505') },
 
-const slides = [
-  { who: dev, r: 'M', k: '年', src: PUB, next: 'Ouvrir', pack: 1, html: () =>
-    pack('創', 'Ton année 2026', '#ff6a4d', '#7d1505', 'Tu en offres à tout le monde. <b>Celui-là est pour toi.</b>') },
+  { who: t.dev, r: 'C', k: '一', src: t.pub, html: () => card('C', 1, t.seul[0],
+    `<div class="point"></div>${big('1', .5, t.seul[1])}`) + say(t.seul[2]) },
 
-  { who: dev, r: 'C', k: '一', src: PUB, html: () => card('C', 1, 'Le créateur',
-    `<div class="point"></div>${big('1', .5, 'personne derrière Kyara')}`) +
-    `<p class="say">Sur ton temps libre. Ce point, <b>c’est toi</b>. Garde-le en tête.</p>` },
-
-  { who: dev, r: 'R', k: '作', don: 'ゴゴゴ', src: PUB, html: () => card('R', 2, 'Le chantier',
-    `${big(changes, .34, 'changements publiés')}
+  { who: t.dev, r: 'R', k: '作', don: 'ゴゴゴ', src: t.pub, html: () => card('R', 2, t.chantier[0],
+    `${big(changes, .34, t.chantier[1])}
      <div class="split"><i style="flex:${kyara.nouveau};background:var(--R)"></i><i style="flex:${kyara.ameliore};background:var(--E)"></i><i style="flex:${kyara.corrige};background:var(--U)"></i></div>
-     <ul class="legend"><li><b style="color:var(--R)">${kyara.nouveau}</b> nouveautés</li><li><b style="color:var(--E)">${kyara.ameliore}</b> améliorations</li><li><b style="color:var(--U)">${kyara.corrige}</b> bugs corrigés</li></ul>`) +
-    `<p class="say">Tout est dans ta page Nouveautés. J’ai <b>compté ligne par ligne</b>.</p>` },
+     <ul class="legend"><li><b style="color:var(--R)">${kyara.nouveau}</b> ${t.chantier[2]}</li><li><b style="color:var(--E)">${kyara.ameliore}</b> ${t.chantier[3]}</li><li><b style="color:var(--U)">${kyara.corrige}</b> ${t.chantier[4]}</li></ul>`) + say(t.chantier[5]) },
 
-  { who: dev, r: 'E', k: '夜', don: 'ドドド', src: PUB, html: () => card('E', 3, '18 octobre',
-    `${big('×4', .38, 'mises à jour le même jour')}
-     <div class="cal" role="img" aria-label="18 mises à jour numérotées entre le 15 octobre et le 19 novembre">${Array.from({ length: 50 }, (_, d) => {
-       const n = kyara.maj[d]; return `<i${n ? ` style="background:color-mix(in srgb,var(--E) ${40 + n * 15}%,#15141a)"` : ''}>${n > 1 ? n : ''}</i>`; }).join('')}</div>`) +
-    `<p class="say">1.6, 1.6.1, 1.6.2, 1.6.3. Et <b>trois de plus le lendemain</b>.</p>` },
+  { who: t.dev, r: 'E', k: '夜', don: 'ドドド', src: t.pub, html: () => card('E', 3, t.jour[0],
+    `${big('×4', .38, t.jour[1])}
+     <div class="cal" role="img" aria-label="${t.jour[3]}">${Array.from({ length: 50 }, (_, d) => {
+       const n = kyara.maj[d]; return `<i${n ? ` style="background:color-mix(in srgb,var(--E) ${40 + n * 15}%,#15141a)"` : ''}>${n > 1 ? n : ''}</i>`; }).join('')}</div>`) + say(t.jour[2]) },
 
-  { who: dev, r: 'L', k: '声', don: 'ワー', src: PUB, html: () => card('L', 4, 'Les joueurs ont parlé',
-    `<div class="stars" aria-hidden="true">★★★★★</div>${big(kyara.note, .42, `sur ${fmt(kyara.avis)} avis`)}`) +
-    `<p class="say">Environ <b>un avis pour ${Math.round(kyara.joueurs / kyara.avis)} joueurs classés</b>. Ils prennent le temps de t’écrire.</p>` },
+  { who: t.dev, r: 'L', k: '声', don: 'ワー', src: t.pub, html: () => card('L', 4, t.avis[0],
+    `<div class="stars" aria-hidden="true">★★★★★</div>${big(fmt(kyara.note), .42, t.avis[1](fmt(kyara.avis)))}`) + say(t.avis[2](Math.round(kyara.joueurs / kyara.avis))) },
 
-  { who: dev, r: 'M', k: '', src: PUB, dots: 1, html: () =>
-    `<div class="burst"><div class="big" id="count">1</div><p class="say">joueurs classés en ${kyara.jours} jours.<br><b>Un point, un joueur.</b> Ils y sont tous.</p></div>` },
+  { who: t.dev, r: 'M', k: '', src: t.pub, dots: 1, html: () =>
+    `<div class="burst"><div class="big" id="count">1</div>${say(t.points(kyara.jours))}</div>` },
 
-  { who: joueur, r: 'E', k: '遊', src: DEMO, next: 'Ouvrir', pack: 1, html: () =>
-    pack('君', 'Leur année 2026', '#b072ff', '#2c1064', 'Maintenant, imagine que <b>chacun d’eux</b> reçoive le sien.') },
+  { who: t.joueur, r: 'E', k: '遊', src: t.demo, next: t.ouvrir, pack: 1, html: () => pack('君', t.pack2, '#b072ff', '#2c1064') },
 
-  { who: joueur, r: 'C', k: '箱', src: DEMO, html: () => card('C', 1, esc(player.pseudo),
-    big(fmt(player.boosters), .235, 'boosters ouverts')) +
-    `<p class="say">Soit <b>${fmt(player.boosters * 5)} cartes</b> retournées une par une.</p>` },
+  { who: t.joueur, r: 'C', k: '箱', src: t.demo, html: () => card('C', 1, esc(player.pseudo),
+    big(fmt(player.boosters), .235, t.boosters[0])) + say(t.boosters[1](fmt(player.boosters * 5))) },
 
-  { who: joueur, r: 'R', k: '夜', don: 'シーン', src: DEMO, html: () => card('R', 2, 'Ton heure de pointe',
-    `${big(`${String(peak).padStart(2, '0')} h`, .3, 'l’heure où tu ouvres le plus')}<div class="hours" aria-hidden="true">${player.heures.map((h, i) =>
-      `<i class="${i === peak ? 'max' : ''}" style="height:${h / Math.max(...player.heures) * 100}%"></i>`).join('')}</div>`) +
-    `<p class="say">« Encore un et je dors. » <b>Tu n’as pas dormi.</b></p>` },
+  { who: t.joueur, r: 'R', k: '夜', don: 'シーン', src: t.demo, html: () => card('R', 2, t.heure[0],
+    `${big(t.heure[1](peak), .24, t.heure[2])}<div class="hours" aria-hidden="true">${player.heures.map((h, n) =>
+      `<i class="${n === peak ? 'max' : ''}" style="height:${h / Math.max(...player.heures) * 100}%"></i>`).join('')}</div>`) + say(t.heure[3]) },
 
-  { who: joueur, r: 'E', k: '愛', don: 'ドキ', src: DEMO, html: () => card('E', 3, 'Ta série de l’année',
-    big(`${player.serie.pct} %`, .25, esc(player.serie.nom)), player.serie.carte) +
-    `<p class="say">Aucun autre album ne t’a pris <b>autant de boosters</b>.</p>` },
+  { who: t.joueur, r: 'E', k: '愛', don: 'ドキ', src: t.demo, html: () => card('E', 3, t.serie[0],
+    big(pct(player.serie.pct), .25, esc(player.serie.nom)), player.serie.carte) + say(t.serie[1]) },
 
-  { who: joueur, r: 'L', k: player.profil.kanji, don: 'ゴゴゴ', src: DEMO, html: () => card('L', 4, 'Ton profil de joueur',
-    `<div style="font:700 calc(var(--cw)*.5)/1 var(--body);color:var(--L);text-align:center">${player.profil.kanji}</div>${big(player.profil.nom, .125, `${player.profil.verrou} cartes verrouillées, ${player.profil.vendues} vendue`)}`) +
-    `<p class="say">Tu dors sur ton trésor. <b>Le marché ne te connaît pas.</b></p>` },
+  { who: t.joueur, r: 'L', k: PROFILS[player.profil.id][0], don: 'ゴゴゴ', src: t.demo, pick: 1, html: () => {
+    const [nom, stat, phrase] = t.p[player.profil.id];
+    return card('L', 4, t.profil, `<div class="kanji">${PROFILS[player.profil.id][0]}</div>${big(nom, fit(nom, .125), stat(fmt(player.profil.n)))}`) + say(phrase) +
+      `<div class="chips" role="group" aria-label="${t.choix}">${Object.entries(PROFILS).map(([id, [kanji]]) =>
+        `<button type="button" data-id="${id}" aria-label="${t.p[id][0]}" aria-pressed="${id === player.profil.id}">${kanji}</button>`).join('')}</div>`; } },
 
-  { who: joueur, r: 'M', k: '神', don: 'ドン', src: DEMO, html: () => card('M', 5, 'Ton tirage de l’année',
-    big(esc(player.mythique.nom), .22, `Mythique, #${String(player.mythique.rang).padStart(4, '0')}/6736`), player.mythique.carte) +
-    `<p class="say">${player.mythique.pity} boosters sans une seule Mythique. <b>La garantie était à 250.</b></p>` },
+  { who: t.joueur, r: 'M', k: '神', don: 'ドン', src: t.demo, html: () => card('M', 5, t.tirage[0],
+    big(esc(player.mythique.nom), fit(player.mythique.nom, .22), `${t.tirage[1]}, #${String(player.mythique.rang).padStart(4, '0')}/6736`), player.mythique.carte) + say(t.tirage[2](player.mythique.pity)) },
 
-  { who: joueur, r: 'M', k: '', src: DEMO, share: 1, html: () => `<canvas id="share" width="1080" height="1920" role="img" aria-label="Carte récapitulative à partager"></canvas>` },
+  { who: t.joueur, r: 'M', k: '', src: t.demo, share: 1, next: t.continuer, html: () => `<canvas id="share" width="1080" height="1920" role="img" aria-label="${t.partage}"></canvas>` },
 
-  { who: 'Pour de vrai ?', r: 'M', k: 'キ', src: 'Concept non officiel par Sev Forner. Images de cartes chargées depuis Kyara.', next: 'Revoir', html: () =>
-    `<div class="end"><h1>Il ne manque que tes vraies données.</h1>
-     <p>Une page, zéro dépendance, et un seul objet à remplir par joueur. Le jour 100 de Kyara tombe le 9 janvier 2027.</p>
+  { who: t.vrai, r: 'M', k: 'キ', src: t.images, next: t.revoir, html: () =>
+    `<div class="end"><h1>${t.fin[0]}</h1><p>${t.fin[1]}</p>
      <pre tabindex="0">${esc(`{ pseudo, boosters, heures[24],
   serie:    { nom, pct, carte },
-  profil:   { nom, kanji, verrou, vendues },
+  profil:   { id, n },
   mythique: { nom, carte, rang, pity } }`)}</pre>
-     <p><a href="https://stazixls.github.io/Portfolio/">Sev Forner, programmeur gameplay</a></p></div>` },
+     <p><a href="https://stazixls.github.io/Portfolio/">${t.fin[2]}</a></p></div>` },
 ];
+let slides = pages();
 
 let i = 0, raf = 0, run = 0, busy = false; // run : une page quittée ou relancée arrête ses tâches en cours
 $('#bar').innerHTML = slides.map(() => '<i></i>').join('');
@@ -327,11 +420,11 @@ function show(n) {
   $('#who').textContent = s.who;
   $('#pos').textContent = `${i + 1}/${slides.length}`;
   $('#src').textContent = s.src;
-  $('#next').textContent = s.share ? 'Continuer' : s.next || 'Carte suivante';
+  $('#next').textContent = s.next || t.suite;
   $('#prev').disabled = i === 0;
   [...$('#bar').children].forEach((b, k) => b.classList.toggle('on', k <= i));
   const st = $('#stage');
-  st.className = '';
+  st.className = s.pick ? 'pick' : '';
   st.innerHTML = s.html() + (s.don ? `<div class="don" aria-hidden="true">${s.don}</div>` : '');
   $('#dl')?.remove();
   const c = $('#dots'); c.width = c.height = 0;
@@ -355,15 +448,29 @@ addEventListener('keydown', unlock, true);
 $('#mute').onclick = e => {
   muted = !muted;
   master.gain.setTargetAtTime(muted ? 0 : .8, ac.currentTime, .02);
-  e.target.textContent = muted ? 'Remettre le son' : 'Couper le son';
+  e.target.textContent = t.son[+muted];
 };
+function langue(l) {
+  lang = l; t = T[l]; slides = pages();
+  document.documentElement.lang = l; document.title = t.titre;
+  $('#lang').value = l; $('#lang').ariaLabel = t.langue; $('#prev').ariaLabel = t.retour; $('#mute').textContent = t.son[+muted];
+}
+$('#lang').onchange = e => { langue(e.target.value); show(i); };
 $('#next').onclick = next;
 $('#prev').onclick = prev;
 $('#stage').onclick = e => {
-  if (e.target.closest('a,pre')) return;
+  const chip = e.target.closest('.chips button');
+  if (chip) {
+    const { id } = chip.dataset;
+    player.profil = { id, n: PROFILS[id][1] };
+    slides = pages(); show(i); $(`.chips [data-id=${id}]`).focus({ preventScroll: true });
+    return;
+  }
+  if (e.target.closest('a,pre,.chips')) return;
   if (!e.target.closest('.pack') && e.clientX < innerWidth * .3) prev(); else next();
 };
 addEventListener('keydown', e => {
+  if (e.target.id === 'lang') return;
   if (e.key === 'ArrowRight') next();
   if (e.key === 'ArrowLeft') prev();
 });
@@ -440,20 +547,21 @@ async function share() {
   g.fillStyle = f; g.fillRect(0, 0, 1080, 1920);
   text('KYARA 2026', 70, 130, D(900, 46), '#edeae4');
   text(player.pseudo, 70, 1080, D(900, 92), '#edeae4', 940);
-  text(player.profil.nom, 70, 1165, D(700, 48), '#f5c518', 940);
-  [[fmt(player.boosters), 'boosters ouverts', '#b5b1bb'], [`${peak} h`, 'heure de pointe', '#4d9bff'],
-   [`${player.serie.nom}, ${player.serie.pct} %`, 'série de l’année', '#b072ff'], [`${m.nom}, pity ${m.pity}/250`, 'tirage de l’année', '#ff4d2e']]
+  text(t.p[player.profil.id][0], 70, 1165, D(700, 48), '#f5c518', 940);
+  [[fmt(player.boosters), t.boosters[0], '#b5b1bb'], [t.heure[1](peak), t.heure[4], '#4d9bff'],
+   [`${player.serie.nom}, ${pct(player.serie.pct)}`, t.serie[2], '#b072ff'], [`${m.nom}, pity ${m.pity}/250`, t.tirage[3], '#ff4d2e']]
     .forEach(([v, l, col], k) => { const y = 1290 + k * 138; g.fillStyle = col; g.fillRect(70, y - 46, 8, 100); text(v, 108, y, D(700, 46), '#edeae4', 900); text(l, 108, y + 48, B(34), '#b7b2bd'); });
   text('kyara.games', 70, 1860, D(700, 34), '#ff4d2e');
   c.toBlob(b => {
     if (!b || run !== at) return;
     const a = document.createElement('a');
-    a.id = 'dl'; a.className = 'btn'; a.style.background = 'var(--acc)'; a.textContent = 'Garder l’image';
+    a.id = 'dl'; a.className = 'btn'; a.style.background = 'var(--acc)'; a.textContent = t.garder;
     a.download = 'kyara-wrapped-2026.png'; a.href = URL.createObjectURL(b);
     $('#next').before(a);
   });
 }
 
+langue(lang);
 show(Math.min(slides.length - 1, Math.max(0, parseInt(location.hash.slice(1)) - 1 || 0))); // #6 ouvre la 6e page
 addEventListener('resize', () => slides[i].dots && show(i));
 </script>
