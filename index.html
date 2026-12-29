@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0d12">
+<title>Kyara Wrapped 2026 (concept non officiel)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#0e0d12;--panel:#15141a;--line:#2e2b36;--fg:#edeae4;--fg2:#b7b2bd;--mut:#8a8590;--acc:#ff4d2e;
+  --C:#b5b1bb;--U:#3fbf7f;--R:#4d9bff;--E:#b072ff;--L:#f5c518;--M:#ff4d2e;
+  --disp:"Unbounded",system-ui,sans-serif;--body:"Zen Kaku Gothic New",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  --cw:min(78vw,calc((100dvh - 300px)*.667),400px);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden}
+body{--rar:var(--acc);-webkit-tap-highlight-color:transparent}
+button,a{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+
+#app{position:relative;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;isolation:isolate}
+#app::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(70% 50% at 50% 45%,color-mix(in srgb,var(--rar) 26%,transparent),transparent);transition:background .4s}
+#ghost{position:absolute;inset:0;z-index:-1;display:grid;place-items:center;font:700 min(95vw,90dvh)/1 var(--body);color:var(--fg);opacity:.035;pointer-events:none;user-select:none}
+#dots{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 0;width:100%;max-width:560px;margin:auto}
+#bar{display:flex;gap:4px}
+#bar i{flex:1;height:3px;border-radius:9px;background:#ffffff26}
+#bar i.on{background:var(--fg)}
+#side{margin-top:12px;display:flex;justify-content:space-between;font:500 12px var(--mono);color:var(--fg2)}
+
+#stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:14px 20px;min-height:0;perspective:1200px;cursor:pointer}
+.say{max-width:30ch;text-align:center;font-size:18px;line-height:1.45;color:var(--fg);text-wrap:balance;min-height:3.9em;animation:up .5s .75s both}
+.say b{color:var(--rar);font-weight:700}
+
+footer{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:0 16px calc(14px + env(safe-area-inset-bottom))}
+footer button,.btn{border:0;border-radius:999px;min-height:48px;padding:0 18px;font:700 13px var(--disp);background:var(--fg);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-grid;place-items:center}
+footer #prev{background:transparent;color:var(--fg);border:1px solid var(--line);padding:0;width:48px}
+footer #prev[disabled]{opacity:.3;cursor:default}
+footer small{flex-basis:100%;text-align:center;font-size:12px;color:var(--fg2)}
+
+/* carte */
+.card{width:var(--cw);aspect-ratio:2/3;position:relative;transform-style:preserve-3d;animation:flip .9s cubic-bezier(.2,.9,.25,1) both;flex:none}
+.tilt{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s}
+.face,.back{position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;border:3px solid var(--rar);background:var(--panel)}
+.face{box-shadow:0 0 60px color-mix(in srgb,var(--rar) 45%,transparent);display:flex;flex-direction:column;justify-content:space-between;padding:7%}
+.back{transform:rotateY(180deg);display:grid;place-items:center;font:700 calc(var(--cw)*.45)/1 var(--body);color:var(--acc);background:repeating-linear-gradient(135deg,#15141a 0 10px,#1b1922 10px 20px)}
+.face>*{position:relative;z-index:1}
+.face>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.face.art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0e0d12b3,transparent 24%,transparent 52%,#0e0d12e6 80%)}
+.face.art>:not(img){z-index:2}
+.face.art>.top{margin-bottom:auto}
+.face.art>.num{margin-top:14px}
+.top{display:flex;justify-content:space-between;align-items:start;gap:10px;font:700 calc(var(--cw)*.046)/1.25 var(--disp)}
+.seal{flex:none;width:calc(var(--cw)*.105);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--rar);color:var(--bg);font:900 calc(var(--cw)*.05) var(--disp)}
+.big{font:900 calc(var(--cw)*var(--s,.3))/1 var(--disp);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.unit{margin-top:8px;font:700 calc(var(--cw)*.056)/1.35 var(--body);color:var(--fg)}
+.num{font:500 12px var(--mono);color:var(--fg2);display:flex;justify-content:space-between}
+.holo::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:color-dodge;opacity:.2;background:linear-gradient(115deg,transparent 20%,#ff4d9e 36%,#f5c518 45%,#4dd6ff 54%,#b072ff 62%,transparent 78%);background-size:250% 250%;background-position:var(--hx,50%) var(--hy,50%)}
+.holo:not(.art)::after{opacity:.09;z-index:0}
+.don{position:absolute;z-index:5;right:max(2vw,calc(50% - var(--cw)*.78));top:4%;font:700 calc(var(--cw)*.26)/.9 var(--body);color:var(--fg);-webkit-text-stroke:2px var(--bg);paint-order:stroke;transform:rotate(10deg);animation:slam 1.3s .55s both;pointer-events:none;writing-mode:vertical-rl}
+
+.point{width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 24px 8px #ff4d2e80;margin:auto;animation:pulse 2s infinite}
+.split{display:flex;gap:4px;height:calc(var(--cw)*.13)}
+.split i{border-radius:5px;transform-origin:left;animation:grow .7s 1s both}
+.legend{display:grid;gap:5px;font-size:calc(var(--cw)*.046);color:var(--fg2);list-style:none;padding:0}
+.legend b{color:var(--fg);font-family:var(--disp);display:inline-block;min-width:3.2em}
+.cal{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cal i{aspect-ratio:1;border-radius:4px;background:#ffffff12;display:grid;place-items:center;font:900 calc(var(--cw)*.04) var(--disp);color:var(--bg);font-style:normal}
+.hours{display:flex;align-items:end;gap:3px;height:calc(var(--cw)*.42)}
+.hours i{flex:1;border-radius:3px 3px 0 0;background:#4d9bff55;transform-origin:bottom;animation:growY .6s 1s both}
+.hours i.max{background:var(--rar)}
+.stars{font-size:calc(var(--cw)*.125);line-height:1;background:linear-gradient(90deg,var(--L) 94%,#ffffff2e 94%);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+
+/* booster */
+.pack{width:calc(var(--cw)*.86);aspect-ratio:2/3.15;position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none;animation:float 3.5s ease-in-out infinite;filter:drop-shadow(0 26px 50px #000a)}
+.pack span{position:absolute;inset:0;display:block;background:linear-gradient(120deg,#ffffff00 30%,#ffffff38 44%,#ffffff00 56%),linear-gradient(160deg,var(--p1),var(--p2))}
+.pack .strip{bottom:auto;height:11%;clip-path:polygon(0 12%,4% 0,8% 12%,12% 0,16% 12%,20% 0,24% 12%,28% 0,32% 12%,36% 0,40% 12%,44% 0,48% 12%,52% 0,56% 12%,60% 0,64% 12%,68% 0,72% 12%,76% 0,80% 12%,84% 0,88% 12%,92% 0,96% 12%,100% 0,100% 100%,0 100%)}
+.pack .strip::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0003 0 2px,transparent 2px 6px)}
+.pack .body{top:11%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:9% 7%;color:#fff;text-align:center;border-top:1px dashed #fff6}
+.pack em{font:900 calc(var(--cw)*.09) var(--disp);font-style:normal;letter-spacing:.06em}
+.pack strong{font:700 calc(var(--cw)*.5)/1 var(--body)}
+.pack q{quotes:none;font:700 calc(var(--cw)*.06)/1.3 var(--disp)}
+.open .pack{animation:shake .32s}
+.open .strip{animation:tear .6s .28s both}
+.open .body{animation:drop .5s .5s both}
+.open::after{content:"";position:absolute;inset:-50%;background:radial-gradient(circle,#fff,transparent 55%);animation:flash .8s .4s both;pointer-events:none}
+.open .say{visibility:hidden}
+
+/* fin */
+.burst{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;text-align:center}
+.burst .big{font-size:min(15vw,92px);text-shadow:0 0 30px var(--bg),0 0 12px var(--bg)}
+.burst .say{text-shadow:0 0 14px var(--bg)}
+#share{height:min(100%,calc(100dvh - 250px));aspect-ratio:9/16;border-radius:16px;animation:up .6s both;min-height:0}
+.end{max-width:560px;width:100%;display:grid;gap:18px;cursor:auto}
+.end h1{font:900 clamp(26px,7vw,42px)/1.12 var(--disp);letter-spacing:-.02em;text-wrap:balance}
+.end p{font-size:17px;line-height:1.5;color:var(--fg2);max-width:46ch}
+.end pre{font:500 12.5px/1.6 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;color:var(--fg2)}
+
+@keyframes flip{from{transform:translateY(60px) rotateY(180deg) scale(.8)}to{transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes slam{0%{opacity:0;transform:rotate(10deg) scale(3)}18%,70%{opacity:1;transform:rotate(10deg) scale(1)}100%{opacity:0;transform:rotate(10deg) scale(1.05)}}
+@keyframes pulse{50%{transform:scale(1.5)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes float{50%{transform:translateY(-10px) rotate(1deg)}}
+@keyframes shake{25%{transform:translateX(-7px) rotate(-1.5deg)}50%{transform:translateX(7px) rotate(1.5deg)}75%{transform:translateX(-5px)}}
+@keyframes tear{to{transform:translate(60%,-190%) rotate(38deg);opacity:0}}
+@keyframes drop{to{transform:translateY(70%) scale(.9);opacity:0}}
+@keyframes flash{0%{opacity:0;transform:scale(.2)}45%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.don{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="ghost" aria-hidden="true"></div>
+  <canvas id="dots" aria-hidden="true"></canvas>
+  <header>
+    <div id="bar" aria-hidden="true"></div>
+    <div id="side"><span id="who"></span><span id="pos"></span></div>
+  </header>
+  <main id="stage" aria-live="polite"></main>
+  <footer>
+    <button id="prev" type="button" aria-label="Revenir en arrière">←</button>
+    <button id="next" type="button"></button>
+    <small id="src"></small>
+  </footer>
+</div>
+
+<script>
+// Chiffres publics, lus sur kyara.games le 29/12/2026 (classement, accueil, nouveautés, infos).
+const kyara = {
+  joueurs: 10838 + 17907 + 30991 + 194413, // somme des 4 paliers du classement
+  jours: 89, // depuis la sortie du 2 octobre, inclus
+  note: '4,7', avis: 41709,
+  nouveau: 72, ameliore: 112, corrige: 93,
+  // mises à jour numérotées par jour, index 0 = 1er octobre
+  maj: { 14: 2, 17: 4, 18: 3, 25: 1, 26: 1, 27: 1, 29: 1, 37: 1, 40: 1, 46: 1, 47: 1, 49: 1 },
+};
+
+// Données de démonstration : c'est le seul objet à remplir pour un vrai joueur.
+const player = {
+  pseudo: 'TonPseudo',
+  boosters: 1284,
+  heures: [38, 61, 97, 44, 12, 4, 3, 8, 14, 11, 13, 19, 42, 35, 22, 20, 26, 41, 55, 58, 66, 74, 81, 70],
+  serie: { nom: 'Chainsaw Man', pct: 71, carte: 137081 },
+  profil: { nom: 'Le Dragon', kanji: '竜', verrou: 312, vendues: 0 },
+  mythique: { nom: 'Rem', carte: 88575, rang: 41, pity: 247 },
+};
+
+console.assert(kyara.joueurs === 254149, 'total joueurs');
+console.assert(Object.values(kyara.maj).reduce((a, b) => a + b) === 18, '18 mises à jour');
+console.assert(player.heures.length === 24, '24 heures');
+
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString('fr-FR');
+// Les pseudos viendront des joueurs : toujours échapper.
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const img = id => `https://cdn.kyara.games/cards/lg/${Number(id)}.webp`;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const peak = player.heures.indexOf(Math.max(...player.heures));
+const changes = kyara.nouveau + kyara.ameliore + kyara.corrige;
+
+const card = (r, n, titre, corps, art) => `
+  <div class="card"><div class="tilt">
+    <div class="face ${art ? 'art' : ''} ${'ELM'.includes(r) ? 'holo' : ''}">
+      ${art ? `<img src="${img(art)}" alt="" onerror="this.remove()">` : ''}
+      <div class="top"><span>${titre}</span><span class="seal">${r}</span></div>
+      ${corps}
+      <div class="num"><span>KYARA 2026</span><span>#000${n}/0005</span></div>
+    </div>
+    <div class="back" aria-hidden="true">キ</div>
+  </div></div>`;
+const big = (txt, s, unit) => `<div><div class="big" style="--s:${s}">${txt}</div><div class="unit">${unit}</div></div>`;
+const pack = (kanji, nom, p1, p2, say) => `
+  <button class="pack" type="button" style="--p1:${p1};--p2:${p2}" aria-label="Ouvrir le booster ${nom}">
+    <span class="strip"></span><span class="body"><em>KYARA</em><strong>${kanji}</strong><q>${nom}</q></span>
+  </button><p class="say">${say}</p>`;
+
+const PUB = 'Concept non officiel par Sev Forner. Chiffres publics du 29/12/2026.';
+const DEMO = 'Concept non officiel par Sev Forner. Joueur et statistiques inventés.';
+const dev = 'Côté créateur', joueur = 'Côté joueur (démo)';
+
+const slides = [
+  { who: dev, r: 'M', k: '年', src: PUB, next: 'Ouvrir', pack: 1, html: () =>
+    pack('創', 'Ton année 2026', '#ff6a4d', '#7d1505', 'Tu en offres à tout le monde. <b>Celui-là est pour toi.</b>') },
+
+  { who: dev, r: 'C', k: '一', src: PUB, html: () => card('C', 1, 'Le créateur',
+    `<div class="point"></div>${big('1', .5, 'personne derrière Kyara')}`) +
+    `<p class="say">Sur ton temps libre. Ce point, <b>c’est toi</b>. Garde-le en tête.</p>` },
+
+  { who: dev, r: 'R', k: '作', don: 'ゴゴゴ', src: PUB, html: () => card('R', 2, 'Le chantier',
+    `${big(changes, .34, 'changements publiés')}
+     <div class="split"><i style="flex:${kyara.nouveau};background:var(--R)"></i><i style="flex:${kyara.ameliore};background:var(--E)"></i><i style="flex:${kyara.corrige};background:var(--U)"></i></div>
+     <ul class="legend"><li><b style="color:var(--R)">${kyara.nouveau}</b> nouveautés</li><li><b style="color:var(--E)">${kyara.ameliore}</b> améliorations</li><li><b style="color:var(--U)">${kyara.corrige}</b> bugs corrigés</li></ul>`) +
+    `<p class="say">Tout est dans ta page Nouveautés. J’ai <b>compté ligne par ligne</b>.</p>` },
+
+  { who: dev, r: 'E', k: '夜', don: 'ドドド', src: PUB, html: () => card('E', 3, '18 octobre',
+    `${big('×4', .38, 'mises à jour le même jour')}
+     <div class="cal" role="img" aria-label="18 mises à jour numérotées entre le 15 octobre et le 19 novembre">${Array.from({ length: 50 }, (_, d) => {
+       const n = kyara.maj[d]; return `<i${n ? ` style="background:color-mix(in srgb,var(--E) ${40 + n * 15}%,#15141a)"` : ''}>${n > 1 ? n : ''}</i>`; }).join('')}</div>`) +
+    `<p class="say">1.6, 1.6.1, 1.6.2, 1.6.3. Et <b>trois de plus le lendemain</b>.</p>` },
+
+  { who: dev, r: 'L', k: '声', don: 'ワー', src: PUB, html: () => card('L', 4, 'Les joueurs ont parlé',
+    `<div class="stars" aria-hidden="true">★★★★★</div>${big(kyara.note, .42, `sur ${fmt(kyara.avis)} avis`)}`) +
+    `<p class="say">Environ <b>un avis pour ${Math.round(kyara.joueurs / kyara.avis)} joueurs classés</b>. Ils prennent le temps de t’écrire.</p>` },
+
+  { who: dev, r: 'M', k: '', src: PUB, dots: 1, html: () =>
+    `<div class="burst"><div class="big" id="count">1</div><p class="say">joueurs classés en ${kyara.jours} jours.<br><b>Un point, un joueur.</b> Ils y sont tous.</p></div>` },
+
+  { who: joueur, r: 'E', k: '遊', src: DEMO, next: 'Ouvrir', pack: 1, html: () =>
+    pack('君', 'Leur année 2026', '#b072ff', '#2c1064', 'Maintenant, imagine que <b>chacun d’eux</b> reçoive le sien.') },
+
+  { who: joueur, r: 'C', k: '箱', src: DEMO, html: () => card('C', 1, esc(player.pseudo),
+    big(fmt(player.boosters), .235, 'boosters ouverts')) +
+    `<p class="say">Soit <b>${fmt(player.boosters * 5)} cartes</b> retournées une par une.</p>` },
+
+  { who: joueur, r: 'R', k: '夜', don: 'シーン', src: DEMO, html: () => card('R', 2, 'Ton heure de pointe',
+    `${big(`${String(peak).padStart(2, '0')} h`, .3, 'l’heure où tu ouvres le plus')}<div class="hours" aria-hidden="true">${player.heures.map((h, i) =>
+      `<i class="${i === peak ? 'max' : ''}" style="height:${h / Math.max(...player.heures) * 100}%"></i>`).join('')}</div>`) +
+    `<p class="say">« Encore un et je dors. » <b>Tu n’as pas dormi.</b></p>` },
+
+  { who: joueur, r: 'E', k: '愛', don: 'ドキ', src: DEMO, html: () => card('E', 3, 'Ta série de l’année',
+    big(`${player.serie.pct} %`, .25, esc(player.serie.nom)), player.serie.carte) +
+    `<p class="say">Aucun autre album ne t’a pris <b>autant de boosters</b>.</p>` },
+
+  { who: joueur, r: 'L', k: player.profil.kanji, don: 'ゴゴゴ', src: DEMO, html: () => card('L', 4, 'Ton profil de joueur',
+    `<div style="font:700 calc(var(--cw)*.5)/1 var(--body);color:var(--L);text-align:center">${player.profil.kanji}</div>${big(player.profil.nom, .125, `${player.profil.verrou} cartes verrouillées, ${player.profil.vendues} vendue`)}`) +
+    `<p class="say">Tu dors sur ton trésor. <b>Le marché ne te connaît pas.</b></p>` },
+
+  { who: joueur, r: 'M', k: '神', don: 'ドン', src: DEMO, html: () => card('M', 5, 'Ton tirage de l’année',
+    big(esc(player.mythique.nom), .22, `Mythique, #${String(player.mythique.rang).padStart(4, '0')}/6736`), player.mythique.carte) +
+    `<p class="say">${player.mythique.pity} boosters sans une seule Mythique. <b>La garantie était à 250.</b></p>` },
+
+  { who: joueur, r: 'M', k: '', src: DEMO, share: 1, html: () => `<canvas id="share" width="1080" height="1920" role="img" aria-label="Carte récapitulative à partager"></canvas>` },
+
+  { who: 'Pour de vrai ?', r: 'M', k: 'キ', src: 'Concept non officiel par Sev Forner. Images de cartes chargées depuis Kyara.', next: 'Revoir', html: () =>
+    `<div class="end"><h1>Il ne manque que tes vraies données.</h1>
+     <p>Une page, zéro dépendance, et un seul objet à remplir par joueur. Le jour 100 de Kyara tombe le 9 janvier 2027.</p>
+     <pre tabindex="0">${esc(`{ pseudo, boosters, heures[24],
+  serie:    { nom, pct, carte },
+  profil:   { nom, kanji, verrou, vendues },
+  mythique: { nom, carte, rang, pity } }`)}</pre>
+     <p><a href="https://stazixls.github.io/Portfolio/">Sev Forner, programmeur gameplay</a></p></div>` },
+];
+
+let i = 0, raf = 0, run = 0, busy = false; // run : une page quittée ou relancée arrête ses tâches en cours
+$('#bar').innerHTML = slides.map(() => '<i></i>').join('');
+
+function show(n) {
+  cancelAnimationFrame(raf);
+  i = n; run++; busy = false;
+  const s = slides[i];
+  document.body.style.setProperty('--rar', `var(--${s.r})`);
+  $('#ghost').textContent = s.k;
+  $('#who').textContent = s.who;
+  $('#pos').textContent = `${i + 1}/${slides.length}`;
+  $('#src').textContent = s.src;
+  $('#next').textContent = s.share ? 'Continuer' : s.next || 'Carte suivante';
+  $('#prev').disabled = i === 0;
+  [...$('#bar').children].forEach((b, k) => b.classList.toggle('on', k <= i));
+  const st = $('#stage');
+  st.className = '';
+  st.innerHTML = s.html() + (s.don ? `<div class="don" aria-hidden="true">${s.don}</div>` : '');
+  $('#dl')?.remove();
+  const c = $('#dots'); c.width = c.height = 0;
+  if (s.dots) dots();
+  if (s.share) share();
+}
+function next() {
+  if (busy) return;
+  if (slides[i].pack && !still) {
+    busy = true;
+    $('#stage').classList.add('open');
+    setTimeout(() => show(i + 1), 950);
+  } else show((i + 1) % slides.length);
+}
+const prev = () => { if (!busy && i) show(i - 1); };
+
+$('#next').onclick = next;
+$('#prev').onclick = prev;
+$('#stage').onclick = e => {
+  if (e.target.closest('a,pre')) return;
+  if (!e.target.closest('.pack') && e.clientX < innerWidth * .3) prev(); else next();
+};
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') next();
+  if (e.key === 'ArrowLeft') prev();
+});
+$('#stage').onpointermove = e => {
+  const t = $('.tilt'); if (!t || still) return;
+  const b = t.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
+  const st = t.style;
+  st.setProperty('--ry', `${Math.max(-1, Math.min(1, x)) * 18}deg`);
+  st.setProperty('--rx', `${Math.max(-1, Math.min(1, y)) * -14}deg`);
+  st.setProperty('--hx', `${50 + x * 90}%`); st.setProperty('--hy', `${50 + y * 90}%`);
+};
+
+// Un point par joueur, tous dessinés : ils partent d'un seul point et forment le sceau Kyara.
+async function dots() {
+  const at = run;
+  await document.fonts.load('700 100px "Zen Kaku Gothic New"', 'キ').catch(() => {});
+  if (run !== at) return;
+  const c = $('#dots'), dpr = Math.min(devicePixelRatio || 1, 2);
+  const W = c.width = innerWidth * dpr | 0, H = c.height = innerHeight * dpr | 0, N = kyara.joueurs;
+  const g = c.getContext('2d'), im = g.createImageData(W, H), px = new Uint32Array(im.data.buffer);
+  const o = new OffscreenCanvas(400, 400).getContext('2d');
+  o.font = '700 270px "Zen Kaku Gothic New",sans-serif'; o.textAlign = 'center'; o.textBaseline = 'middle';
+  o.roundRect(20, 20, 360, 360, 84); o.fill();
+  o.globalCompositeOperation = 'destination-out'; o.fillText('キ', 200, 212);
+  const a = o.getImageData(0, 0, 400, 400).data, ink = [];
+  for (let k = 0; k < 160000; k++) if (a[k * 4 + 3] > 128) ink.push(k);
+  const size = Math.min(W * .9, H * .52), cx = W / 2, cy = H * .37;
+  const tx = new Float32Array(N), ty = new Float32Array(N), grp = new Uint8Array(N), col = new Uint32Array(N);
+  for (let k = 0; k < N; k++) {
+    if (k % 12 === 0) { // poussière autour du sceau, jamais sur le texte
+      tx[k] = Math.random() * W - cx; ty[k] = H * (.09 + Math.random() * .56) - cy;
+    } else {
+      const p = ink[Math.random() * ink.length | 0];
+      tx[k] = ((p % 400 + Math.random()) / 400 - .5) * size; ty[k] = ((p / 400 | 0) + Math.random() - 200) / 400 * size;
+    }
+    grp[k] = Math.random() * 256;
+    const v = Math.random(); // couleurs en ABGR
+    col[k] = v < .72 ? 0xff2e4dff : v < .92 ? 0xff18c5f5 : 0xffe4eaed;
+  }
+  // Trigonométrie calculée pour 256 groupes, pas pour 254 149 points : sinon l'animation rame.
+  const A = new Float32Array(256), S = new Float32Array(256), X = new Float32Array(256), Y = new Float32Array(256);
+  const t0 = performance.now(), count = $('#count');
+  (function frame(now) {
+    const t = still ? 99 : Math.max(0, (now - t0) / 1000 - .9);
+    px.fill(0);
+    for (let q = 0; q < 256; q++) {
+      const e = 1 - (1 - Math.min(1, Math.max(0, (t - q / 256 * 1.4) / 1.8))) ** 4, sw = (1 - e) * 2.4;
+      const w = still ? 0 : Math.sin(t * 1.6 + q * .157) * 2.5 * dpr * e;
+      A[q] = Math.cos(sw) * e; S[q] = Math.sin(sw) * e; X[q] = cx + w; Y[q] = cy + w * .6;
+    }
+    for (let k = 0; k < N; k++) {
+      const q = grp[k], x = tx[k] * A[q] - ty[k] * S[q] + X[q] | 0, y = tx[k] * S[q] + ty[k] * A[q] + Y[q] | 0;
+      if (x >= 0 && x < W && y >= 0 && y < H) px[y * W + x] = col[k];
+    }
+    g.putImageData(im, 0, 0);
+    if (t < .02) { g.fillStyle = '#ff4d2e'; g.shadowColor = '#ff4d2e'; g.shadowBlur = 30; g.beginPath(); g.arc(cx, cy, 5 * dpr, 0, 7); g.fill(); g.shadowBlur = 0; }
+    count.textContent = fmt(Math.max(1, Math.round(N * (1 - (1 - Math.min(1, t / 3)) ** 3))));
+    if (!still) raf = requestAnimationFrame(frame);
+  })(t0);
+}
+
+// L'image à partager. Le CDN autorise les autres origines, donc l'export PNG marche.
+async function share() {
+  const at = run, c = $('#share'), g = c.getContext('2d'), m = player.mythique;
+  const pic = new Image(); pic.crossOrigin = 'anonymous'; pic.src = img(m.carte);
+  await Promise.allSettled([pic.decode(), document.fonts.load('900 90px Unbounded'), document.fonts.load('700 40px "Zen Kaku Gothic New"', 'キé')]);
+  if (run !== at) return;
+  const D = (w, s) => `${w} ${s}px Unbounded,sans-serif`, B = s => `700 ${s}px "Zen Kaku Gothic New",sans-serif`;
+  const text = (t, x, y, f, col, max) => { g.font = f; g.fillStyle = col; g.fillText(t, x, y, max); };
+  g.fillStyle = '#0e0d12'; g.fillRect(0, 0, 1080, 1920);
+  if (pic.naturalWidth) { const h = 1080 * pic.naturalHeight / pic.naturalWidth; g.drawImage(pic, 0, 0, 1080, h); }
+  const f = g.createLinearGradient(0, 0, 0, 1920);
+  f.addColorStop(0, '#0e0d12b0'); f.addColorStop(.16, '#0e0d1200'); f.addColorStop(.36, '#0e0d1200'); f.addColorStop(.6, '#0e0d12f5'); f.addColorStop(1, '#0e0d12');
+  g.fillStyle = f; g.fillRect(0, 0, 1080, 1920);
+  text('KYARA 2026', 70, 130, D(900, 46), '#edeae4');
+  text(player.pseudo, 70, 1080, D(900, 92), '#edeae4', 940);
+  text(player.profil.nom, 70, 1165, D(700, 48), '#f5c518', 940);
+  [[fmt(player.boosters), 'boosters ouverts', '#b5b1bb'], [`${peak} h`, 'heure de pointe', '#4d9bff'],
+   [`${player.serie.nom}, ${player.serie.pct} %`, 'série de l’année', '#b072ff'], [`${m.nom}, pity ${m.pity}/250`, 'tirage de l’année', '#ff4d2e']]
+    .forEach(([v, l, col], k) => { const y = 1290 + k * 138; g.fillStyle = col; g.fillRect(70, y - 46, 8, 100); text(v, 108, y, D(700, 46), '#edeae4', 900); text(l, 108, y + 48, B(34), '#b7b2bd'); });
+  text('kyara.games', 70, 1860, D(700, 34), '#ff4d2e');
+  c.toBlob(b => {
+    if (!b || run !== at) return;
+    const a = document.createElement('a');
+    a.id = 'dl'; a.className = 'btn'; a.style.background = 'var(--acc)'; a.textContent = 'Garder l’image';
+    a.download = 'kyara-wrapped-2026.png'; a.href = URL.createObjectURL(b);
+    $('#next').before(a);
+  });
+}
+
+show(Math.min(slides.length - 1, Math.max(0, parseInt(location.hash.slice(1)) - 1 || 0))); // #6 ouvre la 6e page
+addEventListener('resize', () => slides[i].dots && show(i));
+</script>
+</body>
+</html>
